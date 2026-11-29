@@ -114,7 +114,7 @@ Warning / Uncaught edge cases for the macro AddRule(Character, Symbols):
     POV-Ray's lexer replaces any non-ASCII byte (> 127) in a string literal
     with a space (" ", ASCII 32) BEFORE this macro runs. If your file is
     saved in a 1-byte encoding (e.g. Windows-1252 / ISO-8859-1) and you pass
-    a single extended character (e.g. "Ã¸"), POV-Ray turns it into " " and
+    a single extended character, POV-Ray turns it into " " and
     this macro will SILENTLY OVERWRITE the rule for the space character.
 
 2. Unvalidated 'Symbols' Replacement String:
@@ -128,13 +128,13 @@ Warning / Uncaught edge cases for the macro AddRule(Character, Symbols):
 
 #macro AddRule(Character, Symbols)
 
-    #local S = asc(Character);
-    #if (S = 0)
-        #error "Character can not be empty or the ASCII NULL character"
-    #end // if
     #if (strlen(Character) > 1)
         #debug concat("Character: '", Character, "'\n")
         #error "Character is not a string with 1 character"
+    #end // if
+    #local S = asc(Character);
+    #if (S = 0)
+        #error "Character can not be an empty string or the ASCII NULL character"
     #end // if
     #if (_MAX_NO_OF_SYMBOLS <= S)
         #debug concat("Character: '", Character, "' byte value: ", str(S, 0, 0), "\n")
@@ -186,7 +186,9 @@ _sl: Stack level
 
 // ===== 1 ======= 2 ======= 3 ======= 4 ======= 5 ======= 6 ======= 7 ======= 8 ======= 9 ====== 10 ====== 11 ====== 12
 
-#declare _NO_CHANGE_FUNCTIONS = array[19];
+#declare _NO_OF_FUNCTIONS = 19;
+
+#declare _NO_CHANGE_FUNCTIONS = array[_NO_OF_FUNCTIONS];
 
 #declare _NO_CHANGE_FUNCTIONS[_I_PP_X] =
     function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -285,37 +287,101 @@ _sl: Stack level
 ;
 
 
-#macro _InsertNoChangeFunctions(Character)
+#macro _InsertFunction(S, Index, _Fn)
 
+    #ifdef (FUNCTIONS[S][Index])
+        #undef FUNCTIONS[S][Index]
+    #end // ifdef
+    #declare FUNCTIONS[S][Index] = _Fn;
+
+#end // macro _InsertFunction
+
+
+#macro InsertFunction(Character, Index, _Fn)
+
+    #if (strlen(Character) > 1)
+        #debug concat("Character: '", Character, "'\n")
+        #error "Character is not a string with 1 character"
+    #end // if
     #local S = asc(Character);
-    #declare FUNCTIONS[S][_I_PP_X] = _NO_CHANGE_FUNCTIONS[_I_PP_X];
-    #declare FUNCTIONS[S][_I_PP_Y] = _NO_CHANGE_FUNCTIONS[_I_PP_Y];
-    #declare FUNCTIONS[S][_I_PP_Z] = _NO_CHANGE_FUNCTIONS[_I_PP_Z];
-    #declare FUNCTIONS[S][_I_VF_X] = _NO_CHANGE_FUNCTIONS[_I_VF_X];
-    #declare FUNCTIONS[S][_I_VF_Y] = _NO_CHANGE_FUNCTIONS[_I_VF_Y];
-    #declare FUNCTIONS[S][_I_VF_Z] = _NO_CHANGE_FUNCTIONS[_I_VF_Z];
-    #declare FUNCTIONS[S][_I_VR_X] = _NO_CHANGE_FUNCTIONS[_I_VR_X];
-    #declare FUNCTIONS[S][_I_VR_Y] = _NO_CHANGE_FUNCTIONS[_I_VR_Y];
-    #declare FUNCTIONS[S][_I_VR_Z] = _NO_CHANGE_FUNCTIONS[_I_VR_Z];
-    #declare FUNCTIONS[S][_I_VU_X] = _NO_CHANGE_FUNCTIONS[_I_VU_X];
-    #declare FUNCTIONS[S][_I_VU_Y] = _NO_CHANGE_FUNCTIONS[_I_VU_Y];
-    #declare FUNCTIONS[S][_I_VU_Z] = _NO_CHANGE_FUNCTIONS[_I_VU_Z];
-    #declare FUNCTIONS[S][_I_SWAP] = _NO_CHANGE_FUNCTIONS[_I_SWAP];
-    #declare FUNCTIONS[S][_I_AA_F] = _NO_CHANGE_FUNCTIONS[_I_AA_F];
-    #declare FUNCTIONS[S][_I_AA_R] = _NO_CHANGE_FUNCTIONS[_I_AA_R];
-    #declare FUNCTIONS[S][_I_AA_U] = _NO_CHANGE_FUNCTIONS[_I_AA_U];
-    #declare FUNCTIONS[S][_I_LLLL] = _NO_CHANGE_FUNCTIONS[_I_LLLL];
-    #declare FUNCTIONS[S][_I_RRRR] = _NO_CHANGE_FUNCTIONS[_I_RRRR];
-    #declare FUNCTIONS[S][_I_MATN] = _NO_CHANGE_FUNCTIONS[_I_MATN];
+    #if (S = 0)
+        #error "Character can not be an empty string or the ASCII NULL character"
+    #end // if
+    #if (_MAX_NO_OF_SYMBOLS <= S)
+        #debug concat("Character: '", Character, "' byte value: ", str(S, 0, 0), "\n")
+        #error "Character is not a 7-bit ASCII character (1-127)"
+    #end // if
+    #switch (S)
+        #case (asc("["))
+        #case (asc("]"))
+        #case (asc("{"))
+        #case (asc("}"))
+        #case (asc("."))
+        #case (asc(","))
+            #debug concat("Character: '", Character, "'\n")
+            #error "Character is reserved for built-in stack or polygon operations in L_Draw()"
+            #break
+    #end // switch
+    #if ((Index < 0) | (_NO_OF_FUNCTIONS - 1 < Index) | (int(Index) != Index))
+        #debug concat("Index: ", str(Index, 0, -1), "\n")
+        #error "Index must be an integer from 0 to _NO_OF_FUNCTIONS - 1"
+    #end // if
+
+    _InsertFunction(S, Index, _Fn)
+
+#end // macro InsertFunction
+
+
+#macro _InsertNoChangeFunctions(S)
+
+    _InsertFunction(S, _I_PP_X, _NO_CHANGE_FUNCTIONS[_I_PP_X])
+    _InsertFunction(S, _I_PP_Y, _NO_CHANGE_FUNCTIONS[_I_PP_Y])
+    _InsertFunction(S, _I_PP_Z, _NO_CHANGE_FUNCTIONS[_I_PP_Z])
+    _InsertFunction(S, _I_VF_X, _NO_CHANGE_FUNCTIONS[_I_VF_X])
+    _InsertFunction(S, _I_VF_Y, _NO_CHANGE_FUNCTIONS[_I_VF_Y])
+    _InsertFunction(S, _I_VF_Z, _NO_CHANGE_FUNCTIONS[_I_VF_Z])
+    _InsertFunction(S, _I_VR_X, _NO_CHANGE_FUNCTIONS[_I_VR_X])
+    _InsertFunction(S, _I_VR_Y, _NO_CHANGE_FUNCTIONS[_I_VR_Y])
+    _InsertFunction(S, _I_VR_Z, _NO_CHANGE_FUNCTIONS[_I_VR_Z])
+    _InsertFunction(S, _I_VU_X, _NO_CHANGE_FUNCTIONS[_I_VU_X])
+    _InsertFunction(S, _I_VU_Y, _NO_CHANGE_FUNCTIONS[_I_VU_Y])
+    _InsertFunction(S, _I_VU_Z, _NO_CHANGE_FUNCTIONS[_I_VU_Z])
+    _InsertFunction(S, _I_SWAP, _NO_CHANGE_FUNCTIONS[_I_SWAP])
+    _InsertFunction(S, _I_AA_F, _NO_CHANGE_FUNCTIONS[_I_AA_F])
+    _InsertFunction(S, _I_AA_R, _NO_CHANGE_FUNCTIONS[_I_AA_R])
+    _InsertFunction(S, _I_AA_U, _NO_CHANGE_FUNCTIONS[_I_AA_U])
+    _InsertFunction(S, _I_LLLL, _NO_CHANGE_FUNCTIONS[_I_LLLL])
+    _InsertFunction(S, _I_RRRR, _NO_CHANGE_FUNCTIONS[_I_RRRR])
+    _InsertFunction(S, _I_MATN, _NO_CHANGE_FUNCTIONS[_I_MATN])
 
 #end // macro _InsertNoChangeFunctions
 
 
-#declare FUNCTIONS = array[_MAX_NO_OF_SYMBOLS][19];
+#macro InsertNoChangeFunctions(Character)
+
+    #if (strlen(Character) > 1)
+        #debug concat("Character: '", Character, "'\n")
+        #error "Character is not a string with 1 character"
+    #end // if
+    #local S = asc(Character);
+    #if (S = 0)
+        #error "Character can not be an empty string or the ASCII NULL character"
+    #end // if
+    #if (_MAX_NO_OF_SYMBOLS <= S)
+        #debug concat("Character: '", Character, "' byte value: ", str(S, 0, 0), "\n")
+        #error "Character is not a 7-bit ASCII character (1-127)"
+    #end // if
+
+    _InsertNoChangeFunctions(S)
+
+#end // macro InsertNoChangeFunctions
+
+
+#declare FUNCTIONS = array[_MAX_NO_OF_SYMBOLS][_NO_OF_FUNCTIONS];
 
 // NB: asc(chr(0)) = asc("") = 0
 #for (I, 0, _MAX_NO_OF_SYMBOLS - 1)
-    _InsertNoChangeFunctions(chr(I))
+    _InsertNoChangeFunctions(I)
 #end // for
 
 // ===== 1 ======= 2 ======= 3 ======= 4 ======= 5 ======= 6 ======= 7 ======= 8 ======= 9 ====== 10 ====== 11 ====== 12
@@ -335,319 +401,319 @@ _sl: Stack level
     // "~"  Swap rotation directions for roll, pitch and yaw
     // "@"  Do not move forward while "drawing"
 
-    #local S = asc("F"); // Move forward while "drawing"
-    #undef FUNCTIONS[S][_I_PP_X]
-    #declare FUNCTIONS[S][_I_PP_X] =
+    #local S = asc("F");  // Move forward while "drawing"
+    _InsertFunction(
+        S, _I_PP_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             x + _l*_fx/f_r(_fx, _fy, _fz)
         }
-    ;
-    #undef FUNCTIONS[S][_I_PP_Y]
-    #declare FUNCTIONS[S][_I_PP_Y] =
+    )
+    _InsertFunction(
+        S, _I_PP_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             y + _l*_fy/f_r(_fx, _fy, _fz)
         }
-    ;
-    #undef FUNCTIONS[S][_I_PP_Z]
-    #declare FUNCTIONS[S][_I_PP_Z] =
+    )
+    _InsertFunction(
+        S, _I_PP_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             z + _l*_fz/f_r(_fx, _fy, _fz)
         }
-    ;
+    )
 
     #local S = asc("f"); // Move forward while not "drawing"
-    #undef FUNCTIONS[S][_I_PP_X]
-    #declare FUNCTIONS[S][_I_PP_X] =
+    _InsertFunction(
+        S, _I_PP_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             x + _l*_fx/f_r(_fx, _fy, _fz)
         }
-    ;
-    #undef FUNCTIONS[S][_I_PP_Y]
-    #declare FUNCTIONS[S][_I_PP_Y] =
+    )
+    _InsertFunction(
+        S, _I_PP_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             y + _l*_fy/f_r(_fx, _fy, _fz)
         }
-    ;
-    #undef FUNCTIONS[S][_I_PP_Z]
-    #declare FUNCTIONS[S][_I_PP_Z] =
+    )
+    _InsertFunction(
+        S, _I_PP_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             z + _l*_fz/f_r(_fx, _fy, _fz)
         }
-    ;
+    )
 
     #local S = asc("|"); // Turn around (Yaw +pi radians)
-    #undef FUNCTIONS[S][_I_VF_X]
-    #declare FUNCTIONS[S][_I_VF_X] =
+    _InsertFunction(
+        S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             -_fx
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Y]
-    #declare FUNCTIONS[S][_I_VF_Y] =
+    )
+    _InsertFunction(
+        S, _I_VF_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             -_fy
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Z]
-    #declare FUNCTIONS[S][_I_VF_Z] =
+    )
+    _InsertFunction(
+        S, _I_VF_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             -_fz
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_X]
-    #declare FUNCTIONS[S][_I_VR_X] =
+    )
+    _InsertFunction(
+        S, _I_VR_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             -_rx
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Y]
-    #declare FUNCTIONS[S][_I_VR_Y] =
+    )
+    _InsertFunction(
+        S, _I_VR_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             -_ry
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Z]
-    #declare FUNCTIONS[S][_I_VR_Z] =
+    )
+    _InsertFunction(
+        S, _I_VR_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             -_rz
         }
-    ;
+    )
 
     #local S = asc("\\"); // Roll left
-    #undef FUNCTIONS[S][_I_VR_X]
-    #declare FUNCTIONS[S][_I_VR_X] =
+    _InsertFunction(
+        S, _I_VR_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_rx, _ry, _rz, _fx, _fy, _fz, select(_s, -_af, +_af, -_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Y]
-    #declare FUNCTIONS[S][_I_VR_Y] =
+    )
+    _InsertFunction(
+        S, _I_VR_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_rx, _ry, _rz, _fx, _fy, _fz, select(_s, -_af, +_af, -_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Z]
-    #declare FUNCTIONS[S][_I_VR_Z] =
+    )
+    _InsertFunction(
+        S, _I_VR_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_rx, _ry, _rz, _fx, _fy, _fz, select(_s, -_af, +_af, -_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_X]
-    #declare FUNCTIONS[S][_I_VU_X] =
+    )
+    _InsertFunction(
+        S, _I_VU_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_ux, _uy, _uz, _fx, _fy, _fz, select(_s, -_af, +_af, -_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_Y]
-    #declare FUNCTIONS[S][_I_VU_Y] =
+    )
+    _InsertFunction(
+        S, _I_VU_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_ux, _uy, _uz, _fx, _fy, _fz, select(_s, -_af, +_af, -_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_Z]
-    #declare FUNCTIONS[S][_I_VU_Z] =
+    )
+    _InsertFunction(
+        S, _I_VU_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_ux, _uy, _uz, _fx, _fy, _fz, select(_s, -_af, +_af, -_af))
         }
-    ;
+    )
 
     #local S = asc("/"); // Roll right 
-    #undef FUNCTIONS[S][_I_VR_X]
-    #declare FUNCTIONS[S][_I_VR_X] =
+    _InsertFunction(
+        S, _I_VR_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_rx, _ry, _rz, _fx, _fy, _fz, select(_s, +_af, -_af, +_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Y]
-    #declare FUNCTIONS[S][_I_VR_Y] =
+    )
+    _InsertFunction(
+        S, _I_VR_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_rx, _ry, _rz, _fx, _fy, _fz, select(_s, +_af, -_af, +_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Z]
-    #declare FUNCTIONS[S][_I_VR_Z] =
+    )
+    _InsertFunction(
+        S, _I_VR_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_rx, _ry, _rz, _fx, _fy, _fz, select(_s, +_af, -_af, +_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_X]
-    #declare FUNCTIONS[S][_I_VU_X] =
+    )
+    _InsertFunction(
+        S, _I_VU_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_ux, _uy, _uz, _fx, _fy, _fz, select(_s, +_af, -_af, +_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_Y]
-    #declare FUNCTIONS[S][_I_VU_Y] =
+    )
+    _InsertFunction(
+        S, _I_VU_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_ux, _uy, _uz, _fx, _fy, _fz, select(_s, +_af, -_af, +_af))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_Z]
-    #declare FUNCTIONS[S][_I_VU_Z] =
+    )
+    _InsertFunction(
+        S, _I_VU_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_ux, _uy, _uz, _fx, _fy, _fz, select(_s, +_af, -_af, +_af))
         }
-    ;
+    )
 
     #local S = asc("&"); // Pitch down
-    #undef FUNCTIONS[S][_I_VF_X]
-    #declare FUNCTIONS[S][_I_VF_X] =
+    _InsertFunction(
+        S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_fx, _fy, _fz, _rx, _ry, _rz, select(_s, -_ar, +_ar, -_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Y]
-    #declare FUNCTIONS[S][_I_VF_Y] =
+    )
+    _InsertFunction(
+        S, _I_VF_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_fx, _fy, _fz, _rx, _ry, _rz, select(_s, -_ar, +_ar, -_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Z]
-    #declare FUNCTIONS[S][_I_VF_Z] =
+    )
+    _InsertFunction(
+        S, _I_VF_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_fx, _fy, _fz, _rx, _ry, _rz, select(_s, -_ar, +_ar, -_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_X]
-    #declare FUNCTIONS[S][_I_VU_X] =
+    )
+    _InsertFunction(
+        S, _I_VU_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_ux, _uy, _uz, _rx, _ry, _rz, select(_s, -_ar, +_ar, -_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_Y]
-    #declare FUNCTIONS[S][_I_VU_Y] =
+    )
+    _InsertFunction(
+        S, _I_VU_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_ux, _uy, _uz, _rx, _ry, _rz, select(_s, -_ar, +_ar, -_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_Z]
-    #declare FUNCTIONS[S][_I_VU_Z] =
+    )
+    _InsertFunction(
+        S, _I_VU_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_ux, _uy, _uz, _rx, _ry, _rz, select(_s, -_ar, +_ar, -_ar))
         }
-    ;
+    )
 
     #local S = asc("^"); // Pitch up
-    #undef FUNCTIONS[S][_I_VF_X]
-    #declare FUNCTIONS[S][_I_VF_X] =
+    _InsertFunction(
+        S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_fx, _fy, _fz, _rx, _ry, _rz, select(_s, +_ar, -_ar, +_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Y]
-    #declare FUNCTIONS[S][_I_VF_Y] =
+    )
+    _InsertFunction(
+        S, _I_VF_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_fx, _fy, _fz, _rx, _ry, _rz, select(_s, +_ar, -_ar, +_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Z]
-    #declare FUNCTIONS[S][_I_VF_Z] =
+    )
+    _InsertFunction(
+        S, _I_VF_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_fx, _fy, _fz, _rx, _ry, _rz, select(_s, +_ar, -_ar, +_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_X]
-    #declare FUNCTIONS[S][_I_VU_X] =
+    )
+    _InsertFunction(
+        S, _I_VU_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_ux, _uy, _uz, _rx, _ry, _rz, select(_s, +_ar, -_ar, +_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_Y]
-    #declare FUNCTIONS[S][_I_VU_Y] =
+    )
+    _InsertFunction(
+        S, _I_VU_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_ux, _uy, _uz, _rx, _ry, _rz, select(_s, +_ar, -_ar, +_ar))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VU_Z]
-    #declare FUNCTIONS[S][_I_VU_Z] =
+    )
+    _InsertFunction(
+        S, _I_VU_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_ux, _uy, _uz, _rx, _ry, _rz, select(_s, +_ar, -_ar, +_ar))
         }
-    ;
+    )
 
     #local S = asc("+"); // Yaw right
-    #undef FUNCTIONS[S][_I_VF_X]
-    #declare FUNCTIONS[S][_I_VF_X] =
+    _InsertFunction(
+        S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_fx, _fy, _fz, _ux, _uy, _uz, select(_s, -_au, +_au, -_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Y]
-    #declare FUNCTIONS[S][_I_VF_Y] =
+    )
+    _InsertFunction(
+        S, _I_VF_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_fx, _fy, _fz, _ux, _uy, _uz, select(_s, -_au, +_au, -_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Z]
-    #declare FUNCTIONS[S][_I_VF_Z] =
+    )
+    _InsertFunction(
+        S, _I_VF_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_fx, _fy, _fz, _ux, _uy, _uz, select(_s, -_au, +_au, -_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_X]
-    #declare FUNCTIONS[S][_I_VR_X] =
+    )
+    _InsertFunction(
+        S, _I_VR_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_rx, _ry, _rz, _ux, _uy, _uz, select(_s, -_au, +_au, -_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Y]
-    #declare FUNCTIONS[S][_I_VR_Y] =
+    )
+    _InsertFunction(
+        S, _I_VR_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_rx, _ry, _rz, _ux, _uy, _uz, select(_s, -_au, +_au, -_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Z]
-    #declare FUNCTIONS[S][_I_VR_Z] =
+    )
+    _InsertFunction(
+        S, _I_VR_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_rx, _ry, _rz, _ux, _uy, _uz, select(_s, -_au, +_au, -_au))
         }
-    ;
+    )
 
     #local S = asc("-"); // Yaw left
-    #undef FUNCTIONS[S][_I_VF_X]
-    #declare FUNCTIONS[S][_I_VF_X] =
+    _InsertFunction(
+        S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_fx, _fy, _fz, _ux, _uy, _uz, select(_s, +_au, -_au, +_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Y]
-    #declare FUNCTIONS[S][_I_VF_Y] =
+    )
+    _InsertFunction(
+        S, _I_VF_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_fx, _fy, _fz, _ux, _uy, _uz, select(_s, +_au, -_au, +_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VF_Z]
-    #declare FUNCTIONS[S][_I_VF_Z] =
+    )
+    _InsertFunction(
+        S, _I_VF_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_fx, _fy, _fz, _ux, _uy, _uz, select(_s, +_au, -_au, +_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_X]
-    #declare FUNCTIONS[S][_I_VR_X] =
+    )
+    _InsertFunction(
+        S, _I_VR_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnX(_rx, _ry, _rz, _ux, _uy, _uz, select(_s, +_au, -_au, +_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Y]
-    #declare FUNCTIONS[S][_I_VR_Y] =
+    )
+    _InsertFunction(
+        S, _I_VR_Y,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnY(_rx, _ry, _rz, _ux, _uy, _uz, select(_s, +_au, -_au, +_au))
         }
-    ;
-    #undef FUNCTIONS[S][_I_VR_Z]
-    #declare FUNCTIONS[S][_I_VR_Z] =
+    )
+    _InsertFunction(
+        S, _I_VR_Z,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             AxisRotateFnZ(_rx, _ry, _rz, _ux, _uy, _uz, select(_s, +_au, -_au, +_au))
         }
-    ;
+    )
 
     #local S = asc("~"); // Swap rotation directions for roll, pitch and yaw
-    #undef FUNCTIONS[S][_I_SWAP]
-    #declare FUNCTIONS[S][_I_SWAP] =
+    _InsertFunction(
+        S, _I_SWAP,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             select(_s, 0, 1, 0)
         }
-    ;
+    )
 
 #end // macro InsertBasicFunctions
 
@@ -657,44 +723,44 @@ _sl: Stack level
     #local AngleInc = radians(AngleIncrement);
 
     #local S = asc("(");
-    #undef FUNCTIONS[S][_I_AA_F]
-    #declare FUNCTIONS[S][_I_AA_F] =
+    _InsertFunction(
+        S, _I_AA_F,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             (_af - AngleInc)/AngleScale
         }
-    ;
-    #undef FUNCTIONS[S][_I_AA_R]
-    #declare FUNCTIONS[S][_I_AA_R] =
+    )
+    _InsertFunction(
+        S, _I_AA_R,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             (_ar - AngleInc)/AngleScale
         }
-    ;
-    #undef FUNCTIONS[S][_I_AA_U]
-    #declare FUNCTIONS[S][_I_AA_U] =
+    )
+    _InsertFunction(
+        S, _I_AA_U,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             (_au - AngleInc)/AngleScale
         }
-    ;
+    )
 
     #local S = asc(")");
-    #undef FUNCTIONS[S][_I_AA_F]
-    #declare FUNCTIONS[S][_I_AA_F] =
+    _InsertFunction(
+        S, _I_AA_F,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             _af*AngleScale + AngleInc
         }
-    ;
-    #undef FUNCTIONS[S][_I_AA_R]
-    #declare FUNCTIONS[S][_I_AA_R] =
+    )
+    _InsertFunction(
+        S, _I_AA_R,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             _ar*AngleScale + AngleInc
         }
-    ;
-    #undef FUNCTIONS[S][_I_AA_U]
-    #declare FUNCTIONS[S][_I_AA_U] =
+    )
+    _InsertFunction(
+        S, _I_AA_U,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             _au*AngleScale + AngleInc
         }
-    ;
+    )
 
 #end // macro InsertAngleFunctions
 
@@ -702,20 +768,20 @@ _sl: Stack level
 #macro InsertLengthFunctions(LengthScale, LengthIncrement)
 
     #local S = asc("<");
-    #undef FUNCTIONS[S][_I_LLLL]
-    #declare FUNCTIONS[S][_I_LLLL] =
+    _InsertFunction(
+        S, _I_LLLL,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             (_l - LengthIncrement)/LengthScale
         }
-    ;
+    )
 
     #local S = asc(">");
-    #undef FUNCTIONS[S][_I_LLLL]
-    #declare FUNCTIONS[S][_I_LLLL] =
+    _InsertFunction(
+        S, _I_LLLL,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             _l*LengthScale + LengthIncrement
         }
-    ;
+    )
 
 #end // macro InsertLengthFunctions
 
@@ -723,20 +789,20 @@ _sl: Stack level
 #macro InsertRadiusFunctions(RadiusScale, RadiusIncrement)
 
     #local S = asc("!");
-    #undef FUNCTIONS[S][_I_RRRR]
-    #declare FUNCTIONS[S][_I_RRRR] =
+    _InsertFunction(
+        S, _I_RRRR,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             (_r - RadiusIncrement)/RadiusScale
         }
-    ;
+    )
 
     #local S = asc("#");
-    #undef FUNCTIONS[S][_I_RRRR]
-    #declare FUNCTIONS[S][_I_RRRR] =
+    _InsertFunction(
+        S, _I_RRRR,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             _r*RadiusScale + RadiusIncrement
         }
-    ;
+    )
 
 #end // macro InsertRadiusFunctions
 
@@ -744,20 +810,20 @@ _sl: Stack level
 #macro InsertMaterialsFunctions(NoOfMaterials)
 
     #local S = asc(":");
-    #undef FUNCTIONS[S][_I_MATN]
-    #declare FUNCTIONS[S][_I_MATN] =
+    _InsertFunction(
+        S, _I_MATN,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             0
         }
-    ;
+    )
 
     #local S = asc(";");
-    #undef FUNCTIONS[S][_I_MATN]
-    #declare FUNCTIONS[S][_I_MATN] =
+    _InsertFunction(
+        S, _I_MATN,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
             mod(_m + 1, NoOfMaterials)
         }
-    ;
+    )
 
 #end // macro InsertMaterialsFunctions
 
@@ -1421,8 +1487,8 @@ _sl: Stack level
 #macro L_DrawTriangles(Symbols, StackSize, pStart, vF, vR, vU, Angle, Length, Radius, Materials)
 
     L_Draw(
-       Symbols, StackSize, pStart, vF, vR, vU, Angle, Length, Radius, Materials,
-       false, false, true
+        Symbols, StackSize, pStart, vF, vR, vU, Angle, Length, Radius, Materials,
+        false, false, true
     )
 
 #end // macro L_DrawTriangles
