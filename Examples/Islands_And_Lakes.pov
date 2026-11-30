@@ -24,12 +24,12 @@ global_settings { assumed_gamma 1.0 }
 
 // Variables
 AddRule("X", ":^F+F+F+F+&f")
-AddRule("F", "F+f-FF+F+FF+Ff+FF-f+FF-F-FF-Ff-FFF")
+AddRule("F", "F@+f@-FF@+F@+FF@+Ff@+FF@-f@+FF@-F@-FF@-Ff@-FFF")
 AddRule("f", "ffffff;")
 
 #declare Axiom = "X+X+X+X";
 
-#declare Iterations = 3;  // Produces 10369 objects
+#declare Iterations = 3;  // Produces 8832 objects
 #declare L_string = L_Transform(Axiom, Iterations);
 
 #declare StackSize = 0*Iterations;
