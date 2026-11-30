@@ -41,10 +41,10 @@ f    Move along forward vector by length without drawing
 The following macros can be called to enable use of the corresponding symbols when interpreting the L-system:
 
 ```
-> <    InsertLengthFunctions(Fns, LengthScale, LengthIncrement)
-# !    InsertRadiusFunctions(Fns, RadiusScale, RadiusIncrement)
-( )    InsertAngleFunctions(Fns, AngleScale, AngleIncrement)
-: ;    InsertMaterialsFunctions(Fns, NoOfMaterials)
+> <    InsertLengthFunctions(LengthScale, LengthIncrement)
+# !    InsertRadiusFunctions(RadiusScale, RadiusIncrement)
+( )    InsertAngleFunctions(AngleScale, AngleIncrement)
+: ;    InsertMaterialsFunctions(NoOfMaterials)
 ```
 
 #### Drawing geometry
@@ -71,6 +71,22 @@ This library uses an **implicit first vertex** convention for triangle generatio
 * **`}` (Close triangle group):** Pops the active state from the triangle stack and generates the triangle fan if at least 3 vertices have been recorded (groups with fewer than 3 vertices are discarded).
 
 **Note:** Because `{` registers the central vertex automatically, do not place a `.` immediately after `{` unless an intentional duplicate vertex is desired. For example, a single triangle requires `{` followed by only two `.` symbols before `}`.
+
+#### Best practices for rules and axioms
+
+* **Separate variables from constants:**
+  * Keep geometric point and control symbols as constants. Avoid adding `AddRule()` definitions for `@` (spheres), rotations (`+`, `-`, `&`, `^`, `\`, `/`, `~`), stack brackets (`[`, `]`), mesh symbols (`{`, `}`, `.`, `,`), or material switches (`:`, `;`). Leaving them as constants prevents existing vertices and orientations from shifting or multiplying unpredictably across iterations.
+  * Choose one clear rewriting strategy: use **node-rewriting** (dedicated non-terminal symbols like `A`, `B`, `X`, `Y` with `F` as a constant) for branching structures and space-filling curves like Hilbert, or **edge-rewriting** (giving `F` and optionally `f` a production rule) for self-similar fractal curves and tiles.
+* **Balance stack and mesh brackets within each rule:** Every `[` must have a matching `]` inside the **same** production rule (and likewise for `{` and `}`). Unbalanced brackets will leak state changes into parent branches or trigger stack errors in `L_Draw()`.
+* **Place `@` strategically to avoid duplicate spheres:**
+  * Because `F` draws cylinders without automatic endpoint spheres, add `@` explicitly where spheres are needed.
+  * If every `F` is followed by a turn (as in a 3D Hilbert curve), place `@` in the axiom and immediately after each `F` (`F@`).
+  * If multiple `F` segments can appear in a straight line (`FF`, `FFF`), place a single `@` at each vertex where the direction changes (right before a turn or group of consecutive turns, such as `@+` or `@&&`) rather than after every `F`, avoiding extra spheres along straight edges or duplicate spheres during multi-axis rotations.
+* **Watch exponential growth:** Replacing one symbol with *k* variables increases string length by *k*<sup>*n*</sup> after *n* iterations. Test new rules with `Iterations = 1` or `2` first, and use `L_Transform_Debug()` to inspect expansions.
+* **Keep the axiom minimal and symmetric:** Use the axiom to set the initial state (such as a starting sphere `@`, material reset `:`, or top-level symmetry like `"X+X+X+X"`), while keeping structural detail inside the rules. Verify that `Iterations = 0` and `1` produce meaningful geometry.
+* **3D turtle caveats:**
+  * 3D rotations are non-commutative: applying pitch (`^`) followed by yaw (`+`) produces a different orientation than yaw (`+`) followed by pitch (`^`).
+  * Closed fractals that touch corner-to-corner or trace back along shared edges (such as the *Islands and lakes* example) will naturally place multiple vertices at the same 3D coordinates and draw overlapping cylinders along the same axis. In POV-Ray, this is usually harmless for opaque objects with identical finishes, but it can cause **coincident-surface artifacts** (speckling or z-fighting when different materials overlap), **darker regions** when using semi-transparent or filtering materials, and slightly longer render times due to redundant geometry.
 
 #### A brief note on how it works
 
