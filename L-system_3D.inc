@@ -1451,18 +1451,6 @@ _sl: Stack level
                             }
                         #end // if
                     #end // if
-                    #if (Spheres)
-                        #if (Radius1 <= Nil)
-                            #warning "Degenerate sphere"
-                        #else
-                            sphere {
-                                p1, Radius1
-                                #if (UseMaterials)
-                                    material { Materials[MaterialNo0] }
-                                #end // if
-                            }
-                        #end // if
-                    #end // if
                 #end // if
                 #local p0 = p1;
                 #local vF0 = vF1;
