@@ -20,10 +20,10 @@ global_settings { assumed_gamma 1.0 }
 // ===== 1 ======= 2 ======= 3 ======= 4 ======= 5 ======= 6 ======= 7 ======= 8 ======= 9 ======= 10
 
 // Variables
-AddRule("A", "B-F+CFC+F-D&F^D-F+&&CFC+F+B//")
-AddRule("B", "A&F^CFB^F^D^^-F-D^|F^B|FC^F^A//")
-AddRule("C", "|D^|F^B-F+C^F^A&&FA&F^C+F+B^F^D//")
-AddRule("D", "|CFB-F+B|FA&F^A&&FB-F+B|FC//")
+AddRule("A", "B-F@+CF@C+F@-D&F@^D-F@+&&CF@C+F@+B//")
+AddRule("B", "A&F@^CF@B^F@^D^^-F@-D^|F@^B|F@C^F@^A//")
+AddRule("C", "|D^|F@^B-F@+C^F@^A&&F@A&F@^C+F@+B^F@^D//")
+AddRule("D", "|CF@B-F@+B|F@A&F@^A&&F@B-F@+B|F@C//")
 
 #declare Axiom = "@A";
 
