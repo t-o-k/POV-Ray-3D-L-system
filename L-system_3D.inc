@@ -286,6 +286,36 @@ _sl: Stack level
     }
 ;
 
+#declare SYMBOL_SPHERE = "@"
+#declare SYMBOL_MOVE_FORWARD = "f"
+#declare SYMBOL_MOVE_FORWARD_DRAW = "F"
+#declare SYMBOL_TURN_AROUND = "|"
+#declare SYMBOL_YAW_RIGHT = "+"
+#declare SYMBOL_YAW_LEFT = "-"
+#declare SYMBOL_PITCH_DOWN = "&"
+#declare SYMBOL_PITCH_UP = "^"
+#declare SYMBOL_ROLL_LEFT = "\\"
+#declare SYMBOL_ROLL_RIGHT = "/"
+#declare SYMBOL_SWAP_ROTATION = "~"
+
+#declare SYMBOL_STACK_PUSH = "["
+#declare SYMBOL_STACK_POP = "]"
+
+#declare SYMBOL_LENGTH_INCREASE = ">"
+#declare SYMBOL_LENGTH_DECREASE = "<"
+#declare SYMBOL_RADIUS_INCREASE = "#"
+#declare SYMBOL_RADIUS_DECREASE = "!"
+#declare SYMBOL_ANGLE_INCREASE = ")"
+#declare SYMBOL_ANGLE_DECREASE = "("
+
+#declare SYMBOL_MESH_BEGIN = "{"
+#declare SYMBOL_MESH_END = "}"
+#declare SYMBOL_MESH_ADD_VERTEX = "."
+#declare SYMBOL_MESH_REPEAT_FIRST_VERTEX = ","
+
+#declare SYMBOL_MATERIAL_RESET = ":"
+#declare SYMBOL_MATERIAL_NEXT = ";"
+
 
 #macro _InsertFunction(S, Index, _Fn)
 
@@ -312,12 +342,12 @@ _sl: Stack level
         #error "Character is not a 7-bit ASCII character (1-127)"
     #end // if
     #switch (S)
-        #case (asc("["))
-        #case (asc("]"))
-        #case (asc("{"))
-        #case (asc("}"))
-        #case (asc("."))
-        #case (asc(","))
+        #case (asc(SYMBOL_STACK_PUSH))
+        #case (asc(SYMBOL_STACK_POP))
+        #case (asc(SYMBOL_MESH_BEGIN))
+        #case (asc(SYMBOL_MESH_END))
+        #case (asc(SYMBOL_MESH_ADD_VERTEX))
+        #case (asc(SYMBOL_MESH_REPEAT_FIRST_VERTEX))
             #debug concat("Character: '", Character, "'\n")
             #error "Character is reserved for built-in stack or polygon operations in L_Draw()"
             #break
@@ -388,20 +418,7 @@ _sl: Stack level
 
 #macro InsertBasicFunctions()
    
-    // "@"  Do not move forward while "drawing"
-    // "F"  Move forward while "drawing"
-    // "f"  Move forward while not "drawing"
-    // "|"  Turn around (Yaw +pi radians)
-    // "\\"  Roll left
-    // "/"  Roll right 
-    // "&"  Pitch down
-    // "^"  Pitch up
-    // "+"  Yaw right
-    // "-"  Yaw left
-    // "~"  Swap rotation directions for roll, pitch and yaw
-    // "@"  Do not move forward while "drawing"
-
-    #local S = asc("F");  // Move forward while "drawing"
+    #local S = asc(SYMBOL_MOVE_FORWARD_DRAW);  // Move forward while "drawing"
     _InsertFunction(
         S, _I_PP_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -421,7 +438,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("f"); // Move forward while not "drawing"
+    #local S = asc(SYMBOL_MOVE_FORWARD); // Move forward while not "drawing"
     _InsertFunction(
         S, _I_PP_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -441,7 +458,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("|"); // Turn around (Yaw +pi radians)
+    #local S = asc(SYMBOL_TURN_AROUND); // Turn around (Yaw +pi radians)
     _InsertFunction(
         S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -479,7 +496,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("\\"); // Roll left
+    #local S = asc(SYMBOL_ROLL_LEFT); // Roll left
     _InsertFunction(
         S, _I_VR_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -517,7 +534,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("/"); // Roll right 
+    #local S = asc(SYMBOL_ROLL_RIGHT); // Roll right 
     _InsertFunction(
         S, _I_VR_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -555,7 +572,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("&"); // Pitch down
+    #local S = asc(SYMBOL_PITCH_DOWN); // Pitch down
     _InsertFunction(
         S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -593,7 +610,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("^"); // Pitch up
+    #local S = asc(SYMBOL_PITCH_UP); // Pitch up
     _InsertFunction(
         S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -631,7 +648,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("+"); // Yaw right
+    #local S = asc(SYMBOL_YAW_RIGHT); // Yaw right
     _InsertFunction(
         S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -669,7 +686,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("-"); // Yaw left
+    #local S = asc(SYMBOL_YAW_LEFT); // Yaw left
     _InsertFunction(
         S, _I_VF_X,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -707,7 +724,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("~"); // Swap rotation directions for roll, pitch and yaw
+    #local S = asc(SYMBOL_SWAP_ROTATION); // Swap rotation directions for roll, pitch and yaw
     _InsertFunction(
         S, _I_SWAP,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -722,7 +739,7 @@ _sl: Stack level
 
     #local AngleInc = radians(AngleIncrement);
 
-    #local S = asc("(");
+    #local S = asc(SYMBOL_ANGLE_DECREASE);
     _InsertFunction(
         S, _I_AA_F,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -742,7 +759,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc(")");
+    #local S = asc(SYMBOL_ANGLE_INCREASE);
     _InsertFunction(
         S, _I_AA_F,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -767,7 +784,7 @@ _sl: Stack level
 
 #macro InsertLengthFunctions(LengthScale, LengthIncrement)
 
-    #local S = asc("<");
+    #local S = asc(SYMBOL_LENGTH_DECREASE);
     _InsertFunction(
         S, _I_LLLL,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -775,7 +792,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc(">");
+    #local S = asc(SYMBOL_LENGTH_INCREASE);
     _InsertFunction(
         S, _I_LLLL,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -788,7 +805,7 @@ _sl: Stack level
 
 #macro InsertRadiusFunctions(RadiusScale, RadiusIncrement)
 
-    #local S = asc("!");
+    #local S = asc(SYMBOL_RADIUS_DECREASE);
     _InsertFunction(
         S, _I_RRRR,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -796,7 +813,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc("#");
+    #local S = asc(SYMBOL_RADIUS_INCREASE);
     _InsertFunction(
         S, _I_RRRR,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -809,7 +826,7 @@ _sl: Stack level
 
 #macro InsertMaterialsFunctions(NoOfMaterials)
 
-    #local S = asc(":");
+    #local S = asc(SYMBOL_MATERIAL_RESET);
     _InsertFunction(
         S, _I_MATN,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -817,7 +834,7 @@ _sl: Stack level
         }
     )
 
-    #local S = asc(";");
+    #local S = asc(SYMBOL_MATERIAL_NEXT);
     _InsertFunction(
         S, _I_MATN,
         function(x, y, z, _fx, _fy, _fz, _rx, _ry, _rz, _ux, _uy, _uz, _s, _af, _ar, _au, _l, _r, _m, _sl) {
@@ -1001,18 +1018,18 @@ _sl: Stack level
         #local Sym = substr(Symbols, I, 1);
         #local S = asc(Sym);
         #switch (S)
-            #case (asc(".")) // Record current position as a new triangle vertex
+            #case (asc(SYMBOL_MESH_ADD_VERTEX)) // Record current position as a new triangle vertex
                 #local T_Vertices[T_VertexCnt] = p0;
                 #local T_VertexCnt = T_VertexCnt + 1;
                 #break
-            #case (asc(",")) // Re-record triangle vertex number 1 as a new triangle vertex
+            #case (asc(SYMBOL_MESH_REPEAT_FIRST_VERTEX)) // Re-record triangle vertex number 1 as a new triangle vertex
                 #if (T_VertexCnt < 2)
                     #error "Vertex number 1 for triangles has not been recorded yet"
                 #end // if
                 #local T_Vertices[T_VertexCnt] = T_Vertices[1];
                 #local T_VertexCnt = T_VertexCnt + 1;
                 #break
-            #case (asc("{")) // Push triangles
+            #case (asc(SYMBOL_MESH_BEGIN)) // Start triangle mesh
                 #if (T_SP >= T_SS - 1)
                     #error "The triangle stack is full"
                 #end // if
@@ -1025,7 +1042,7 @@ _sl: Stack level
                 #local T_Vertices[T_VertexCnt] = p0;
                 #local T_VertexCnt = T_VertexCnt + 1;
                 #break
-            #case (asc("}")) // Pop triangles
+            #case (asc(SYMBOL_MESH_END)) // Finish triangle mesh
                 #if (T_SP < 0)
                     #error "The triangle stack is empty"
                 #end // if
@@ -1056,7 +1073,7 @@ _sl: Stack level
                 #local T_VertexCnt = TT_VertexCnts[T_SP];
                 #local T_SP = T_SP - 1;
                 #break
-            #case (asc("[")) // Push
+            #case (asc(SYMBOL_STACK_PUSH)) // Push
                 #if (SP >= SS - 1)
                     #error "The stack is full"
                 #end // if
@@ -1073,7 +1090,7 @@ _sl: Stack level
                 #local RR_Stack[SP] = Radius0;
                 #local MM_Stack[SP] = MaterialNo0;
                 #break
-            #case (asc("]")) // Pop
+            #case (asc(SYMBOL_STACK_POP)) // Pop
                 #if (SP < 0)
                     #error "The stack is empty"
                 #end // if
@@ -1407,7 +1424,7 @@ _sl: Stack level
                         StackLevel
                     )
                 ;
-                #if (S = asc("@"))
+                #if (S = asc(SYMBOL_SPHERE))
                     #if (Spheres)
                         #if (Radius0 <= Nil)
                             #warning "Degenerate sphere"
@@ -1421,7 +1438,7 @@ _sl: Stack level
                         #end // if
                     #end // if
                 #end // if
-                #if (S = asc("F"))
+                #if (S = asc(SYMBOL_MOVE_FORWARD_DRAW))
                     #if (Cylinders)
                         #if ((Radius0 <= Nil) | (vlength(p1 - p0) <= Nil))
                             #warning "Degenerate cylinder"
