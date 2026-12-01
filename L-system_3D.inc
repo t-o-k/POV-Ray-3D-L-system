@@ -311,7 +311,7 @@ _sl: Stack level
 #declare SYMBOL_MESH_BEGIN = "{"
 #declare SYMBOL_MESH_END = "}"
 #declare SYMBOL_MESH_ADD_VERTEX = "."
-#declare SYMBOL_MESH_REPEAT_FIRST_VERTEX = ","
+#declare SYMBOL_MESH_REPEAT_SECOND_VERTEX = ","
 
 #declare SYMBOL_MATERIAL_RESET = ":"
 #declare SYMBOL_MATERIAL_NEXT = ";"
@@ -347,9 +347,9 @@ _sl: Stack level
         #case (asc(SYMBOL_MESH_BEGIN))
         #case (asc(SYMBOL_MESH_END))
         #case (asc(SYMBOL_MESH_ADD_VERTEX))
-        #case (asc(SYMBOL_MESH_REPEAT_FIRST_VERTEX))
+        #case (asc(SYMBOL_MESH_REPEAT_SECOND_VERTEX))
             #debug concat("Character: '", Character, "'\n")
-            #error "Character is reserved for built-in stack or polygon operations in L_Draw()"
+            #error "Character is reserved for built-in stack or mesh operations in L_Draw()"
             #break
     #end // switch
     #if ((Index < 0) | (_NO_OF_FUNCTIONS - 1 < Index) | (int(Index) != Index))
@@ -1022,9 +1022,9 @@ _sl: Stack level
                 #local T_Vertices[T_VertexCnt] = p0;
                 #local T_VertexCnt = T_VertexCnt + 1;
                 #break
-            #case (asc(SYMBOL_MESH_REPEAT_FIRST_VERTEX)) // Re-record triangle vertex number 1 as a new triangle vertex
+            #case (asc(SYMBOL_MESH_REPEAT_SECOND_VERTEX)) // Re-record second triangle vertex as a new triangle vertex
                 #if (T_VertexCnt < 2)
-                    #error "Vertex number 1 for triangles has not been recorded yet"
+                    #error "A second vertex for triangles has not been recorded yet"
                 #end // if
                 #local T_Vertices[T_VertexCnt] = T_Vertices[1];
                 #local T_VertexCnt = T_VertexCnt + 1;
