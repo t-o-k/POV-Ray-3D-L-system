@@ -94,9 +94,13 @@ This library uses an **implicit first vertex** convention for triangle generatio
 
 #### A brief note on how it works
 
-The library separates L-system transformation from drawing. L_Transform() generates the symbol string from the axiom and rules, and the L_Draw...() macros interpret the resulting string and generate geometry.
+The library separates L-system string generation from 3D geometry creation into two distinct steps:
 
-Functions used to control the turtle state can access its current position, orientation, turning angles, length, radius, material number and stack level.
+1. **String rewriting (`L_Transform()`):** Starting from an initial `Axiom` string, `L_Transform()` repeatedly replaces each symbol according to the rules defined with `AddRule()`. Symbols without a rule remain unchanged as constants. For troubleshooting, `L_Transform_Debug()` and `L_Transform_DebugMore()` print each expansion step to POV-Ray's debug stream.
+2. **3D turtle interpretation (`L_Draw()` and `L_Draw...()`):** The drawing macros step through the expanded string symbol by symbol while tracking the turtle's current state:
+   * **Position and orientation:** Current 3D point along with forward, right, and up direction vectors.
+   * **Drawing parameters:** Turning angles (roll, pitch, yaw), step length, radius, rotation-direction swap state, and active material index.
+   * **Stacks:** Separate stacks for saving/restoring turtle states (`[` / `]`) and building triangle fans (`{` / `}`).
 
 #### Related projects and resources
 
