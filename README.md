@@ -63,7 +63,7 @@ L_DrawAll()
 
 Triangle groups are defined using `{` and `}`. The triangle state has its own stack, separate from the drawing state stack used by `[` and `]`.
 
-This library uses an **implicit first vertex** convention for triangle generation (matching the earlier `pfg` notation in *The Algorithmic Beauty of Plants*). Triangles are generated as a **triangle fan** radiating from this first vertex:
+This library uses an **implicit first vertex** convention for triangle generation (matching the `cpfg` notation, whereas the earlier `pfg` generator in *The Algorithmic Beauty of Plants* required an explicit `.` after `{`).
 
 * **`{` (Start triangle group / fan center):** Pushes a new state onto the triangle stack and automatically records the turtle's current position as the **first vertex** (the central hub of the triangle fan).
 * **`.` (Record perimeter vertex):** Appends the turtle's current position as a subsequent vertex along the outer edge of the triangle fan.
