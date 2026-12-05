@@ -73,7 +73,7 @@ InsertMaterialsFunctions(NoOfMaterials)
 
 // ===== 1 ======= 2 ======= 3 ======= 4 ======= 5 ======= 6 ======= 7 ======= 8 ======= 9 ======= 10
 
-#declare Axiom = "[A]++f--B";
+#declare Axiom = "[A]++f--B"
 
 AddRule("A", ";{^F@.A")
 AddRule("B", "[;^F@B.].}")
