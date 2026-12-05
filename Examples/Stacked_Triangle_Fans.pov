@@ -32,7 +32,7 @@ patterns:
    spheres and cylinders are rendered for the first polygon.
 
 2. Rule B, cross-iteration balanced groups: Balances the drawing state [ ... ] locally in each
-   step, while splitting the triangle group { ... } across iterations — a common pattern in
+   step, while splitting the triangle group { ... } across iterations - a common pattern in
    "The Algorithmic Beauty of Plants". As the recursion unwinds, each nested group closes with }
    in reverse order, generating a stack of overlapping triangle fans with cycling materials.
 
@@ -78,13 +78,14 @@ InsertMaterialsFunctions(NoOfMaterials)
 AddRule("A", ";{^F@.A")
 AddRule("B", "[;^F@B.].}")
 
-#declare InitialAngle = 45.0;
-#declare Iterations = int(360/InitialAngle);
+// To make a closed octagon: 8 * 45 degrees = 360 degrees
+#declare Iterations = 8;
+#declare InitialAngle = 45;
 
 #declare MaxSquareBracketDepth = 1;
 #declare StackSize = MaxSquareBracketDepth*Iterations;
 
-#declare PolygonPairs =
+#declare OctagonPairs =
     union {
         L_DrawAll(
             L_Transform(Axiom, Iterations),
@@ -96,47 +97,47 @@ AddRule("B", "[;^F@B.].}")
             0.06,  // initial radius
             Materials
         )
-        // Move center polygon to origin
+        // Move center of octagon pair to origin
         translate <+1, +1, -1 - sqrt(2)>/2
     }
 
-#declare FivePolygonPairs =
+#declare FiveOctagonPairs =
     union {
         object {
-            PolygonPairs
+            OctagonPairs
             rotate -60*y
             translate -6*x
         }
         object {
-            PolygonPairs
+            OctagonPairs
             rotate -30*y
             translate -3*x
         }
         object {
-            PolygonPairs
+            OctagonPairs
         }
         object {
-            PolygonPairs
+            OctagonPairs
             rotate +30*y
             translate +3*x
         }
         object {
-            PolygonPairs
+            OctagonPairs
             rotate +60*y
             translate +6*x
         }
     }
 
 object {
-    FivePolygonPairs
+    FiveOctagonPairs
     rotate -45*x
     translate -4*y
 }
 object {
-    FivePolygonPairs
+    FiveOctagonPairs
 }
 object {
-    FivePolygonPairs
+    FiveOctagonPairs
     rotate +45*x
     translate +4*y
 }
@@ -148,7 +149,7 @@ background { color Gray10 }
 camera {
     orthographic
     location -13*z
-    look_at 0*z
+    look_at  0*z
 }
 
 light_source {
