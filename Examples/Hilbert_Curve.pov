@@ -33,8 +33,8 @@ The production rules are unchanged from the standard grammar except for adding a
 the start of the axiom and after each forward segment F@ to place joint spheres at all vertices 
 without duplicates.
 
-For any number of iterations n (with SideLength = 2^n - 1 segments per side), the curve is centered 
-at the origin and scaled to a 1x1x1 unit cube.
+For any number of iterations n (with 2^n - 1 segments per side), the curve is centered at the origin 
+and scaled to a 1x1x1 unit cube.
 
 */
 // ===== 1 ======= 2 ======= 3 ======= 4 ======= 5 ======= 6 ======= 7 ======= 8 ======= 9 ======= 10
@@ -52,12 +52,12 @@ AddRule("D", "|CF@B-F@+B|F@A&F@^A&&F@B-F@+B|F@C//")
 
 #declare StackSize = 1;  // minimum stack size (no square brackets used)
 
-#declare SideLength = pow(2, Iterations) - 1;
-#declare pStart = SideLength*<-1, +1, +1>/2;
-
 #declare InitialAngle = +90; // degrees
 #declare InitialLength = 1.0;
 #declare InitialRadius = 0.11;
+
+#declare SideLength = (pow(2, Iterations) - 1)*InitialLength;
+#declare pStart = SideLength*<-1, +1, +1>/2;
 
 // ===== 1 ======= 2 ======= 3 ======= 4 ======= 5 ======= 6 ======= 7 ======= 8 ======= 9 ======= 10
 
