@@ -49,11 +49,13 @@ InsertLengthFunctions(LengthScale, LengthIncrement)
 
 // ===== 1 ======= 2 ======= 3 ======= 4 ======= 5 ======= 6 ======= 7 ======= 8 ======= 9 ======= 10
 
-#declare Iterations_Menger = 3;
-
 // The deepest recursive branch in the rule nests 4 bracket levels ([...]),
 // so each iteration adds 4 levels to the maximum required stack depth.
-#declare StackSize = Iterations_Menger*4;
+#declare MaxSquareBracketDepth = 4;
+
+#declare Iterations_Menger = 3;
+
+#declare StackSize = MaxSquareBracketDepth*Iterations_Menger;
 
 #declare pStart = <0, 0, 0>;
 #declare vF_Initial = +x;
