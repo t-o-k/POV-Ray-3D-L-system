@@ -30,7 +30,7 @@ AddRule("D", "|CF@B-F@+B|F@A&F@^A&&F@B-F@+B|F@C//")
 #declare Iterations = 2;
 #declare L_string = L_Transform(Axiom, Iterations);
 
-#declare StackSize = 0*Iterations;
+#declare StackSize = 1;  // minimum stack size (no square brackets used)
 #declare pStart = <-1.5, +1.5, +1.5>;
 
 #declare InitialAngle = +90; // degrees
